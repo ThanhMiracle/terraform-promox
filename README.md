@@ -69,5 +69,9 @@ Generated scaffold; not tested against a live Proxmox API or provider binary. Ru
 
 root@pam!terraform=92a73546-0e5c-4277-bb4c-6dc8da46aafe
 
+read -rsp "Proxmox API token secret: " TOKEN_SECRET
+echo
+
 export PROXMOX_VE_API_TOKEN='root@pam!terraform='"${TOKEN_SECRET}"
+
 unset TOKEN_SECRET
