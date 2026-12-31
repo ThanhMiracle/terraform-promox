@@ -14,6 +14,10 @@ variable "bridge" {
   default = "vmbr0"
 }
 variable "gateway" { type = string }
+variable "dns_domain" {
+  type    = string
+  default = null
+}
 variable "ssh_public_key" { type = string }
 variable "username" {
   type    = string

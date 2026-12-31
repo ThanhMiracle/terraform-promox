@@ -4,6 +4,7 @@ variable "template_id" { type = number }
 variable "datastore" { type = string }
 variable "bridge" { type = string }
 variable "gateway" { type = string }
+variable "dns_domain" { type = string }
 variable "username" { type = string }
 variable "ssh_public_key" { type = string }
 variable "vm" {

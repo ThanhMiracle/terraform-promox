@@ -1,11 +1,11 @@
 # Orderly Proxmox Homelab
 
-Terraform provisions seven Ubuntu VMs, not Kubernetes itself. Target: 18 vCPU, 25 GiB RAM, 190 GiB virtual disks. Two workload control planes, two workers, Harbor, NFS/storage, and a separate kubeadm single-node management cluster for Argo CD.
+Terraform provisions eleven Ubuntu VMs with 24 vCPUs, 28 GiB of RAM and 280 GiB of virtual disks. The lab includes three workload control planes, two workers, Harbor, NFS/storage, Argo CD, Jenkins, PostgreSQL and Redis.
 
 ## 1. Prerequisites
 
 - Terraform 1.16.x, Proxmox API reachable from laptop, bpg/proxmox 0.120.0.
-- Existing Ubuntu 24.04 cloud-init VM template (example ID 9000) on node pve, with scsi0 boot disk <=20 GiB, cloud-init drive, virtio network, QEMU guest agent installed and enabled. No existing VM IDs 101–107.
+- Existing Ubuntu 24.04 cloud-init VM template (example ID 9000) on node pve, with scsi0 boot disk <=20 GiB, cloud-init drive, virtio network, QEMU guest agent installed and enabled. For a fresh deployment, reserve IDs 101–111.
 - On Proxmox check `qm list`, `pvesm status`, `ip -br addr`, `ip route`. Reserve VM addresses and VIP outside DHCP. Example IPs must be replaced to match actual LAN.
 
 ### Example template preparation (run on Proxmox shell)
@@ -28,7 +28,6 @@ Check `qm config 9000` and adjust imported disk volume name if necessary.
 Create a Proxmox API token with permissions for cloning the template, VM configuration, storage allocation, and network access on the selected node. For initial lab troubleshooting an administrator token can work, but prefer scoped privileges and never commit the token. Privilege-separated tokens need their own ACLs as well as user permissions.
 
 ```sh
-cp terraform.tfvars.example terraform.tfvars
 ssh-keygen -t ed25519 # only if you do not already have a key
 cat ~/.ssh/id_ed25519.pub
 # Edit terraform.tfvars with actual endpoint, IPs, template ID and public key.
@@ -39,12 +38,14 @@ Use a trusted TLS certificate and set proxmox_insecure=false where possible. The
 
 ## 3. Deploy
 
+When migrating an existing lab, use its current Terraform state. The `moved` block maps `module.vm["monitoring-01"]` to `module.vm["jenkins-01"]`. Expect an in-place update of VM 108 to 4096 MiB RAM with the same 2 vCPUs, 30 GiB disk and IP `192.168.1.108`. Generate a fresh plan and stop if it proposes destroying or replacing the VM.
+
 ```sh
 make init
 make fmt
 make validate
 make plan
-# Review all seven VMs and confirm no unexpected changes.
+# Review the plan for unexpected changes before applying.
 make apply
 make inventory
 ansible all -i inventory.ini -m ping
@@ -53,19 +54,13 @@ Commit the generated .terraform.lock.hcl after successful init. Local state is i
 
 ## 4. Next stage: Ansible
 
-Install containerd and kubeadm on the two masters, two workers and argocd VM. Configure a separate three-member TLS-enabled etcd cluster on both masters and storage VM before kubeadm init. Both workload API servers must reference all three etcd endpoints via kubeadm external etcd configuration. Configure kube-vip for the reserved API VIP. Install CNI and join workers. Install NFS server on storage, NFS CSI in workload cluster, and Harbor on harbor VM. Initialize argocd VM as an independent kubeadm cluster, remove control-plane scheduling taint, install CNI and Argo CD, then register workload cluster. Use nonoverlapping pod/service CIDRs. The generated inventory includes etcd membership but no installation playbooks.
+Use the inventory and playbooks in `../orderly-ansible`. For an existing lab, follow the [Jenkins migration steps](../orderly-ansible/README.md#jenkins) after the guest reports the new memory. The Ansible common stage updates the guest hostname and the Jenkins stage replaces the old monitoring services.
 
-HA is limited to VM failure; all VMs share one physical host and disk. NFS, Harbor and Argo CD remain single points of failure. Small disks and RAM are intended for light lab workloads; monitor usage. Avoid placing etcd data on NFS.
+All VMs share one physical host and disk. Back up Jenkins home and the other services independently.
 
 ## 5. Cleanup
 
 `make destroy` deletes managed VMs and their disks; back up data first. The source template is not managed by this repository.
-
-## Verification status
-
-Generated scaffold; not tested against a live Proxmox API or provider binary. Run init/validate/plan before apply. Existing template settings and provider schema must be checked in your environment.
-
-
 
 root@pam!terraform=92a73546-0e5c-4277-bb4c-6dc8da46aafe
 

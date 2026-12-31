@@ -50,6 +50,7 @@ resource "proxmox_virtual_environment_vm" "this" {
     datastore_id = var.datastore
 
     dns {
+      domain  = var.dns_domain
       servers = var.dns_servers
     }
 

@@ -4,6 +4,7 @@ proxmox_insecure = true
 node_name      = "pve"
 template_id    = 9001
 gateway        = "192.168.1.1"
+dns_domain     = "lab.local"
 api_vip        = "192.168.1.100"
 ssh_public_key = "~/.ssh/id_ed25519.pub"
 
@@ -80,13 +81,13 @@ vms = {
     role   = "argocd"
   }
 
-  "monitoring-01" = {
+  "jenkins-01" = {
     id     = 108
     cores  = 2
-    memory = 2048
+    memory = 4096
     disk   = 30
     ip     = "192.168.1.108/24"
-    role   = "monitoring"
+    role   = "jenkins"
   }
 
   "postgresql-01" = {
